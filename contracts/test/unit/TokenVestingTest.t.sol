@@ -584,22 +584,6 @@ contract TokenVestingTest is Test {
         vm.stopPrank();
     }
 
-    function test_ClaimVestedTokens_Reverts_WhenPaused() public {
-        vm.startPrank(owner);
-        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
-
-        uint256 midVestingTime = START_TIME + CLIFF_DURATION + ((VESTING_DURATION - CLIFF_DURATION) / 2);
-        vm.warp(midVestingTime);
-
-        tokenVesting.pause();
-
-        vm.expectRevert(Pausable.EnforcedPause.selector);
-
-        tokenVesting.claimVestedTokens(beneficiary1);
-
-        vm.stopPrank();
-    }
-
     function test_ClaimVestedTokens_ReturnsCorrectAmount_WhenClaimingAtCliff() public {
         vm.startPrank(owner);
         tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
@@ -654,6 +638,27 @@ contract TokenVestingTest is Test {
         tokenVesting.claimVestedTokens(beneficiary1);
 
         vm.stopPrank();
+    }
+
+    function test_ClaimVestedTokens_Succeeds_WhenPausedAndOwnershipRenounced() public {
+        vm.startPrank(owner);
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
+
+        uint256 midVestingTime = START_TIME + CLIFF_DURATION + ((VESTING_DURATION - CLIFF_DURATION) / 2);
+        vm.warp(midVestingTime);
+
+        // 197.5 days / 365 days * 1000 tokens
+        uint256 expectedClaimAmount = 541_095890410958904109;
+
+        tokenVesting.pause();
+        tokenVesting.renounceOwnership();
+
+        vm.stopPrank();
+
+        vm.prank(beneficiary1);
+        uint256 vestedAmountToClaim = tokenVesting.claimVestedTokens(beneficiary1);
+
+        assertEq(vestedAmountToClaim, expectedClaimAmount);
     }
 
     //////////////////////////////
