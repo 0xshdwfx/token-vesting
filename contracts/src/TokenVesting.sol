@@ -46,6 +46,7 @@ contract TokenVesting is Ownable, Pausable {
     address[] public beneficiaries;
     uint256 public totalOutstandingAllocation;
     uint256 public constant MAX_START_DELAY = 365 days;
+    uint256 public constant MAX_BACKDATE = 365 days;
 
     /////////////////
     /// Events //////
@@ -72,6 +73,7 @@ contract TokenVesting is Ownable, Pausable {
     error TokenVesting__InvalidAllocationAmount();
     error TokenVesting__InvalidStartTime();
     error TokenVesting__StartTimeTooFarInFuture();
+    error TokenVesting__StartTimeTooFarInPast();
     error TokenVesting__InvalidVestingDuration();
     error TokenVesting__CliffDurationIsGreaterThanVestingDuration();
     error TokenVesting__InsufficientFunding();
@@ -152,6 +154,9 @@ contract TokenVesting is Ownable, Pausable {
 
         // validate start time does not exceed the maximum start delay
         if (startTime > block.timestamp + MAX_START_DELAY) revert TokenVesting__StartTimeTooFarInFuture();
+
+        // validate start time is not below maximum backdate
+        if (startTime + MAX_BACKDATE < block.timestamp) revert TokenVesting__StartTimeTooFarInPast();
 
         // validate vesting duration is not zero
         if (vestingDuration == 0) revert TokenVesting__InvalidVestingDuration();
