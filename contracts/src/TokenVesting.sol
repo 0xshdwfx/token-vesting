@@ -254,6 +254,11 @@ contract TokenVesting is Ownable, Pausable {
      *         the difference between the total vested amount and the amount already
      *         claimed. Uses SafeERC20 for the token transfer and updates the
      *         beneficiary's claimed amount and total outstanding allocation.
+     *
+     *         Claims are intentionally allowed while the contract is paused, so
+     *         beneficiaries can always withdraw tokens that have already vested.
+     *         This ensures that pausing, or pausing and then renouncing ownership,
+     *         can never permanently lock beneficiary funds.
      * @param  beneficiary Address of the beneficiary whose vested tokens are being
      *         claimed.
      * @return vestedTokensClaimed The amount of vested tokens transferred to the
@@ -262,9 +267,8 @@ contract TokenVesting is Ownable, Pausable {
      *         vesting schedule.
      * @custom:error TokenVesting__ZeroTokensToClaim if no tokens are currently
      *         claimable.
-     * @custom:error Pausable.EnforcedPause if the contract is paused.
      */
-    function claimVestedTokens(address beneficiary) external whenNotPaused returns (uint256) {
+    function claimVestedTokens(address beneficiary) external returns (uint256) {
         VestingSchedule storage userVestingSchedule = vestingSchedules[beneficiary];
 
         if (userVestingSchedule.totalAllocation == 0) {
