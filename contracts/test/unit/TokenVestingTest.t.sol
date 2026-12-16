@@ -193,6 +193,42 @@ contract TokenVestingTest is Test {
         );
     }
 
+    function test_AddBeneficiary_Reverts_WhenStartTimeTooFarInFuture() public {
+        vm.startPrank(owner);
+
+        vm.warp(1_000_000_000);
+
+        // block.timestamp + 365 days + 1 seconds;
+        uint256 startTime = 1_031_536_001;
+
+        vm.expectRevert(TokenVesting.TokenVesting__StartTimeTooFarInFuture.selector);
+
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, startTime, CLIFF_DURATION, VESTING_DURATION);
+
+        vm.stopPrank();
+    }
+
+    function test_AddBeneficiary_Succeeds_WhenStartTimeExactlyAtMaxFutureLimit() public {
+        vm.startPrank(owner);
+
+        vm.warp(1_000_000_000);
+
+        // block.timestamp + 365 days;
+        uint256 startTime = 1_031_536_000;
+
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, startTime, CLIFF_DURATION, VESTING_DURATION);
+
+        vm.stopPrank();
+
+        TokenVesting.VestingSchedule memory schedule = tokenVesting.getVestingSchedule(beneficiary1);
+
+        assertEq(
+            schedule.startTime,
+            1_031_536_000,
+            "stored startTime should equal the max allowed future start (now + 365 days)"
+        );
+    }
+
     ////////////////////////
     /// getVestedAmount ///
     //////////////////////

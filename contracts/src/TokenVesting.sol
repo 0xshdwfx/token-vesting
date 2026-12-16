@@ -45,6 +45,7 @@ contract TokenVesting is Ownable, Pausable {
     mapping(address beneficiary => VestingSchedule) public vestingSchedules;
     address[] public beneficiaries;
     uint256 public totalOutstandingAllocation;
+    uint256 public constant MAX_START_DELAY = 365 days;
 
     /////////////////
     /// Events //////
@@ -70,6 +71,7 @@ contract TokenVesting is Ownable, Pausable {
     error TokenVesting__InvalidBeneficiaryAddress();
     error TokenVesting__InvalidAllocationAmount();
     error TokenVesting__InvalidStartTime();
+    error TokenVesting__StartTimeTooFarInFuture();
     error TokenVesting__InvalidVestingDuration();
     error TokenVesting__CliffDurationIsGreaterThanVestingDuration();
     error TokenVesting__InsufficientFunding();
@@ -120,6 +122,7 @@ contract TokenVesting is Ownable, Pausable {
      * @custom:error TokenVesting__BeneficiaryAlreadyExists if beneficiary already has a vesting schedule.
      * @custom:error TokenVesting__InvalidAllocationAmount if totalAllocation is zero.
      * @custom:error TokenVesting__InvalidStartTime if startTime is zero.
+     * @custom:error TokenVesting__StartTimeTooFarInFuture "if startTime is more than MAX_START_DELAY (365 days) after the current block timestamp.
      * @custom:error TokenVesting__InvalidVestingDuration if vestingDuration is zero.
      * @custom:error TokenVesting__CliffDurationIsGreaterThanVestingDuration if cliff >= vesting duration.
      * @custom:error TokenVesting__InsufficientFunding if the contract balance cannot cover all outstanding allocations.
@@ -146,6 +149,9 @@ contract TokenVesting is Ownable, Pausable {
 
         // validate start time is not zero
         if (startTime == 0) revert TokenVesting__InvalidStartTime();
+
+        // validate start time does not exceed the maximum start delay
+        if (startTime > block.timestamp + MAX_START_DELAY) revert TokenVesting__StartTimeTooFarInFuture();
 
         // validate vesting duration is not zero
         if (vestingDuration == 0) revert TokenVesting__InvalidVestingDuration();
