@@ -655,10 +655,23 @@ contract TokenVestingTest is Test {
 
         vm.stopPrank();
 
+        uint256 beneficiaryBalanceBeforeTransfer = vestingToken.balanceOf(beneficiary1);
+
         vm.prank(beneficiary1);
         uint256 vestedAmountToClaim = tokenVesting.claimVestedTokens(beneficiary1);
 
-        assertEq(vestedAmountToClaim, expectedClaimAmount);
+        uint256 beneficiaryBalanceAfterTransfer = vestingToken.balanceOf(beneficiary1);
+
+        assertEq(
+            vestedAmountToClaim,
+            expectedClaimAmount,
+            "claimVestedTokens should succeed when contract is paused and ownership has been renounced"
+        );
+        assertEq(
+            beneficiaryBalanceAfterTransfer,
+            beneficiaryBalanceBeforeTransfer + expectedClaimAmount,
+            "beneficiary balance should increase by 541_095890410958904109"
+        );
     }
 
     //////////////////////////////
