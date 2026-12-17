@@ -294,17 +294,22 @@ contract TokenVestingTest is Test {
         assertEq(vestedAmount, 0, "getVestedAmount should return 0 when does not exist");
     }
 
-    function test_GetVestedAmount_ReturnsZero_WhenBeneficiaryVestingScheduleHasBeenRevoked() public {
+    function test_GetVestedAmount_ReturnsAmountVestedAtRevocation_WhenScheduleRevoked() public {
         vm.startPrank(owner);
 
         tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
 
+        // START_TIME + 73 days = 1,000,000 + 6,307,200
+        vm.warp(7_307_200);
+
         tokenVesting.revokeSchedule(beneficiary1);
+
+        // warp to day 146 = 1,000,000 + 12,614,400
+        vm.warp(13_614_400);
 
         vm.stopPrank();
 
-        uint256 vestedAmount = tokenVesting.getVestedAmount(beneficiary1);
-        assertEq(vestedAmount, 0, "getVestedAmount should return 0 when schedule has been revoked");
+        assertEq(tokenVesting.getVestedAmount(beneficiary1), 200e18, "beneficiary's vested amount should equal 200e18");
     }
 
     function test_GetVestedAmount_ReturnsZero_WhenCliffHasNotExpired() public {
@@ -1298,6 +1303,46 @@ contract TokenVestingTest is Test {
 
         assertEq(
             remainingAllocation, 0, "remaining allocation amount should be 0 after all vested tokens have been claimed"
+        );
+    }
+
+    function test_GetRemainingAllocation_ReturnsOnlyVestedAmount_WhenScheduleRevoked() public {
+        vm.startPrank(owner);
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
+
+        // START_TIME + 73 days = 1,000,000 + 6,307,200
+        vm.warp(7_307_200);
+
+        tokenVesting.revokeSchedule(beneficiary1);
+
+        vm.stopPrank();
+
+        assertEq(
+            tokenVesting.getRemainingAllocation(beneficiary1),
+            200e18,
+            "beneficiary's remaining allocation should equal 200e18 (amount vested after 73 days)"
+        );
+    }
+
+    function test_GetRemainingAllocation_ReturnsUnclaimedVestedAmount_WhenRevokedAfterPartialClaim() public {
+        vm.startPrank(owner);
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
+
+        // START_TIME + 73 days = 1,000,000 + 6,307,200
+        vm.warp(7_307_200);
+        tokenVesting.claimVestedTokens(beneficiary1);
+
+        // warp to day 146 = 1,000,000 + 12,614,400
+        vm.warp(13_614_400);
+        tokenVesting.revokeSchedule(beneficiary1);
+
+        vm.stopPrank();
+
+        // 400 vested - 200 claimed = 200
+        assertEq(
+            tokenVesting.getRemainingAllocation(beneficiary1),
+            200e18,
+            "beneficiary's remaining allocation should equal 200e18 after partial claim"
         );
     }
 

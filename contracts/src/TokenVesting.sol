@@ -217,11 +217,12 @@ contract TokenVesting is Ownable, Pausable {
 
     /**
      * @notice  Calculates the total amount of tokens that have vested for a beneficiary.
-     * @dev     Returns zero if the beneficiary does not exist, the schedule is revoked,
-     *          or the cliff period has not yet expired. Returns the full totalAllocation
-     *          once the entire vesting duration has elapsed. For timestamps between cliff
-     *          expiration and vesting period end, calculates a linear vesting amount based
-     *          on elapsed time as a fraction of the total vesting duration.
+     * @dev     Returns zero if the beneficiary does not exist or the cliff period has
+     *          not yet expired.
+     *          For a revoked schedule it returns the amount vested at revocation.
+     *          Returns the full totalAllocation once the entire vesting duration has elapsed.
+     *          For timestamps between cliff expiration and vesting period end, calculates a
+     *          linear vesting amount based on elapsed time as a fraction of the total vesting duration.
      * @param   beneficiary Address of the beneficiary to query.
      * @return  Total amount of tokens vested at block.timestamp, in wei. Does not account
      *          for tokens already claimed.
@@ -233,7 +234,7 @@ contract TokenVesting is Ownable, Pausable {
         if (userVestingSchedule.totalAllocation == 0) return 0;
 
         // check if schedule has been revoked
-        if (userVestingSchedule.revoked == true) return 0;
+        if (userVestingSchedule.revoked == true) return userVestingSchedule.amountVestedAtRevocation;
 
         // return 0 if cliff has not expired yet
         uint256 cliffEnd = userVestingSchedule.startTime + userVestingSchedule.cliffDuration;
@@ -468,8 +469,9 @@ contract TokenVesting is Ownable, Pausable {
 
     /**
      * @notice Returns the total unclaimed allocation for a beneficiary.
-     * @dev    Includes both vested and unvested tokens. Returns zero for the zero
-     *         address or an address without a vesting schedule.
+     * @dev    Includes both vested and unvested tokens for an active schedule. For a
+     *         revoked schedule it only includes vested unclaimed tokens. Returns zero
+     *         for the zero address or an address without a vesting schedule.
      * @param  beneficiary Address of the beneficiary to query.
      * @return remainingAllocation The beneficiary's allocated tokens that have not
      *         yet been claimed.
@@ -479,7 +481,9 @@ contract TokenVesting is Ownable, Pausable {
 
         VestingSchedule storage userVestingSchedule = vestingSchedules[beneficiary];
 
-        uint256 remainingAllocation = userVestingSchedule.totalAllocation - userVestingSchedule.amountClaimed;
+        uint256 remainingAllocation = userVestingSchedule.revoked
+            ? userVestingSchedule.amountVestedAtRevocation - userVestingSchedule.amountClaimed
+            : userVestingSchedule.totalAllocation - userVestingSchedule.amountClaimed;
 
         return remainingAllocation;
     }
