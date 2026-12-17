@@ -1301,6 +1301,46 @@ contract TokenVestingTest is Test {
         );
     }
 
+    function test_GetRemainingAllocation_ReturnsOnlyVestedAmount_WhenScheduleRevoked() public {
+        vm.startPrank(owner);
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
+
+        // START_TIME + 73 days = 1,000,000 + 6,307,200
+        vm.warp(7_307_200);
+
+        tokenVesting.revokeSchedule(beneficiary1);
+
+        vm.stopPrank();
+
+        assertEq(
+            tokenVesting.getRemainingAllocation(beneficiary1),
+            200e18,
+            "beneficiary's remaining allocation should equal 200e18 (amount vested after 73 days)"
+        );
+    }
+
+    function test_GetRemainingAllocation_ReturnsUnclaimedVestedAmount_WhenRevokedAfterPartialClaim() public {
+        vm.startPrank(owner);
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
+
+        // START_TIME + 73 days = 1,000,000 + 6,307,200
+        vm.warp(7_307_200);
+        tokenVesting.claimVestedTokens(beneficiary1);
+
+        // warp to day 146 = 1,000,000 + 12,614,400
+        vm.warp(13_614_400);
+        tokenVesting.revokeSchedule(beneficiary1);
+
+        vm.stopPrank();
+
+        // 400 vested - 200 claimed = 200
+        assertEq(
+            tokenVesting.getRemainingAllocation(beneficiary1),
+            200e18,
+            "beneficiary's remaining allocation should equal 200e18 after partial claim"
+        );
+    }
+
     //////////////////////
     /// pause/unpause ///
     /////////////////////

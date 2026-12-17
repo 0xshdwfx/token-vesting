@@ -468,8 +468,9 @@ contract TokenVesting is Ownable, Pausable {
 
     /**
      * @notice Returns the total unclaimed allocation for a beneficiary.
-     * @dev    Includes both vested and unvested tokens. Returns zero for the zero
-     *         address or an address without a vesting schedule.
+     * @dev    Includes both vested and unvested tokens for an active schedule. For a
+     *         revoked schedule it only includes vested unclaimed tokens. Returns zero
+     *         for the zero address or an address without a vesting schedule.
      * @param  beneficiary Address of the beneficiary to query.
      * @return remainingAllocation The beneficiary's allocated tokens that have not
      *         yet been claimed.
@@ -479,7 +480,9 @@ contract TokenVesting is Ownable, Pausable {
 
         VestingSchedule storage userVestingSchedule = vestingSchedules[beneficiary];
 
-        uint256 remainingAllocation = userVestingSchedule.totalAllocation - userVestingSchedule.amountClaimed;
+        uint256 remainingAllocation = userVestingSchedule.revoked
+            ? userVestingSchedule.amountVestedAtRevocation - userVestingSchedule.amountClaimed
+            : userVestingSchedule.totalAllocation - userVestingSchedule.amountClaimed;
 
         return remainingAllocation;
     }
