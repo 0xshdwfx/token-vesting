@@ -294,17 +294,22 @@ contract TokenVestingTest is Test {
         assertEq(vestedAmount, 0, "getVestedAmount should return 0 when does not exist");
     }
 
-    function test_GetVestedAmount_ReturnsZero_WhenBeneficiaryVestingScheduleHasBeenRevoked() public {
+    function test_GetVestedAmount_ReturnsAmountVestedAtRevocation_WhenScheduleRevoked() public {
         vm.startPrank(owner);
 
         tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
 
+        // START_TIME + 73 days = 1,000,000 + 6,307,200
+        vm.warp(7_307_200);
+
         tokenVesting.revokeSchedule(beneficiary1);
+
+        // warp to day 146 = 1,000,000 + 12,614,400
+        vm.warp(13_614_400);
 
         vm.stopPrank();
 
-        uint256 vestedAmount = tokenVesting.getVestedAmount(beneficiary1);
-        assertEq(vestedAmount, 0, "getVestedAmount should return 0 when schedule has been revoked");
+        assertEq(tokenVesting.getVestedAmount(beneficiary1), 200e18, "beneficiary's vested amount should equal 200e18");
     }
 
     function test_GetVestedAmount_ReturnsZero_WhenCliffHasNotExpired() public {

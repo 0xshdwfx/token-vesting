@@ -217,11 +217,12 @@ contract TokenVesting is Ownable, Pausable {
 
     /**
      * @notice  Calculates the total amount of tokens that have vested for a beneficiary.
-     * @dev     Returns zero if the beneficiary does not exist, the schedule is revoked,
-     *          or the cliff period has not yet expired. Returns the full totalAllocation
-     *          once the entire vesting duration has elapsed. For timestamps between cliff
-     *          expiration and vesting period end, calculates a linear vesting amount based
-     *          on elapsed time as a fraction of the total vesting duration.
+     * @dev     Returns zero if the beneficiary does not exist or the cliff period has
+     *          not yet expired.
+     *          For a revoked schedule it returns the amount vested at revocation.
+     *          Returns the full totalAllocation once the entire vesting duration has elapsed.
+     *          For timestamps between cliff expiration and vesting period end, calculates a
+     *          linear vesting amount based on elapsed time as a fraction of the total vesting duration.
      * @param   beneficiary Address of the beneficiary to query.
      * @return  Total amount of tokens vested at block.timestamp, in wei. Does not account
      *          for tokens already claimed.
@@ -233,7 +234,7 @@ contract TokenVesting is Ownable, Pausable {
         if (userVestingSchedule.totalAllocation == 0) return 0;
 
         // check if schedule has been revoked
-        if (userVestingSchedule.revoked == true) return 0;
+        if (userVestingSchedule.revoked == true) return userVestingSchedule.amountVestedAtRevocation;
 
         // return 0 if cliff has not expired yet
         uint256 cliffEnd = userVestingSchedule.startTime + userVestingSchedule.cliffDuration;
