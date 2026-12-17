@@ -263,6 +263,28 @@ contract TokenVestingTest is Test {
         );
     }
 
+    function test_AddBeneficiary_Reverts_WhenVestingDurationTooLong() public {
+        vm.prank(owner);
+
+        vm.expectRevert(TokenVesting.TokenVesting__VestingDurationTooLong.selector);
+
+        // 10 years + 1 second: 3,650 days * 86,400 + 1 = 315,360,001
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, 315_360_001);
+    }
+
+    function test_AddBeneficiary_Succeeds_WhenVestingDurationExactlyAtMax() public {
+        vm.prank(owner);
+
+        // 10 years: 3,650 days * 86,400 = 315,360,000
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, 315_360_000);
+
+        TokenVesting.VestingSchedule memory schedule = tokenVesting.getVestingSchedule(beneficiary1);
+
+        assertEq(
+            schedule.vestingDuration, 315_360_000, "stored vestingDuration should equal the maximum allowed (3650 days)"
+        );
+    }
+
     ////////////////////////
     /// getVestedAmount ///
     //////////////////////
