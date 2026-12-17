@@ -45,6 +45,9 @@ contract TokenVesting is Ownable, Pausable {
     mapping(address beneficiary => VestingSchedule) public vestingSchedules;
     address[] public beneficiaries;
     uint256 public totalOutstandingAllocation;
+    uint256 public constant MAX_START_DELAY = 365 days;
+    uint256 public constant MAX_BACKDATE = 365 days;
+    uint256 public constant MAX_VESTING_DURATION = 3650 days;
 
     /////////////////
     /// Events //////
@@ -70,7 +73,10 @@ contract TokenVesting is Ownable, Pausable {
     error TokenVesting__InvalidBeneficiaryAddress();
     error TokenVesting__InvalidAllocationAmount();
     error TokenVesting__InvalidStartTime();
+    error TokenVesting__StartTimeTooFarInFuture();
+    error TokenVesting__StartTimeTooFarInPast();
     error TokenVesting__InvalidVestingDuration();
+    error TokenVesting__VestingDurationTooLong();
     error TokenVesting__CliffDurationIsGreaterThanVestingDuration();
     error TokenVesting__InsufficientFunding();
     error TokenVesting__BeneficiaryAlreadyExists(address beneficiary);
@@ -111,18 +117,34 @@ contract TokenVesting is Ownable, Pausable {
      *          struct with the provided parameters and stores it in the vestingSchedules
      *          mapping. Validates all inputs to ensure data integrity. Tracks total
      *          allocation to prevent over-allocation. Emits BeneficiaryAdded event.
+     *
+     *          startTime may be up to MAX_BACKDATE (365 days) in the past, so schedules
+     *          can reflect agreements signed before deployment. A backdated schedule
+     *          that has already passed its cliff is claimable immediately.
      * @param   beneficiary Address of the beneficiary who will receive vested tokens.
-     * @param   totalAllocation Total tokens allocated to this beneficiary over the full vesting period.
-     * @param   startTime Timestamp when the vesting period begins.
+     * @param   totalAllocation Total tokens allocated to this beneficiary over the full
+     *          vesting period.
+     * @param   startTime Timestamp when the vesting period begins. Must be within 365
+     *          days before or after the current block timestamp.
      * @param   cliffDuration Duration in seconds before any tokens unlock.
      * @param   vestingDuration Total duration in seconds from start to 100% vested.
-     * @custom:error TokenVesting__InvalidBeneficiaryAddress if beneficiary is zero address.
-     * @custom:error TokenVesting__BeneficiaryAlreadyExists if beneficiary already has a vesting schedule.
+     *          Must not exceed MAX_VESTING_DURATION (3650 days).
+     * @custom:error TokenVesting__InvalidBeneficiaryAddress if beneficiary is the zero address.
+     * @custom:error TokenVesting__BeneficiaryAlreadyExists if beneficiary already has a
+     *          vesting schedule.
      * @custom:error TokenVesting__InvalidAllocationAmount if totalAllocation is zero.
      * @custom:error TokenVesting__InvalidStartTime if startTime is zero.
+     * @custom:error TokenVesting__StartTimeTooFarInFuture if startTime is more than
+     *          MAX_START_DELAY (365 days) after the current block timestamp.
+     * @custom:error TokenVesting__StartTimeTooFarInPast if startTime is more than
+     *          MAX_BACKDATE (365 days) before the current block timestamp.
      * @custom:error TokenVesting__InvalidVestingDuration if vestingDuration is zero.
-     * @custom:error TokenVesting__CliffDurationIsGreaterThanVestingDuration if cliff >= vesting duration.
-     * @custom:error TokenVesting__InsufficientFunding if the contract balance cannot cover all outstanding allocations.
+     * @custom:error TokenVesting__VestingDurationTooLong if vestingDuration is more than
+     *          MAX_VESTING_DURATION (3650 days).
+     * @custom:error TokenVesting__CliffDurationIsGreaterThanVestingDuration if
+     *          cliffDuration >= vestingDuration.
+     * @custom:error TokenVesting__InsufficientFunding if the contract balance cannot cover
+     *          all outstanding allocations.
      */
     function addBeneficiary(
         address beneficiary,
@@ -147,8 +169,17 @@ contract TokenVesting is Ownable, Pausable {
         // validate start time is not zero
         if (startTime == 0) revert TokenVesting__InvalidStartTime();
 
+        // validate start time does not exceed the maximum start delay
+        if (startTime > block.timestamp + MAX_START_DELAY) revert TokenVesting__StartTimeTooFarInFuture();
+
+        // validate start time is not below maximum backdate
+        if (startTime + MAX_BACKDATE < block.timestamp) revert TokenVesting__StartTimeTooFarInPast();
+
         // validate vesting duration is not zero
         if (vestingDuration == 0) revert TokenVesting__InvalidVestingDuration();
+
+        // validate vesting duration is not greater than maximum allowed
+        if (vestingDuration > MAX_VESTING_DURATION) revert TokenVesting__VestingDurationTooLong();
 
         // validate cliff duration is not greater than or equal to vesting duration
         if (cliffDuration >= vestingDuration) {

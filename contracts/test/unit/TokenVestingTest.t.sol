@@ -193,6 +193,98 @@ contract TokenVestingTest is Test {
         );
     }
 
+    function test_AddBeneficiary_Reverts_WhenStartTimeTooFarInFuture() public {
+        vm.startPrank(owner);
+
+        vm.warp(1_000_000_000);
+
+        // block.timestamp + 365 days + 1 seconds;
+        uint256 startTime = 1_031_536_001;
+
+        vm.expectRevert(TokenVesting.TokenVesting__StartTimeTooFarInFuture.selector);
+
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, startTime, CLIFF_DURATION, VESTING_DURATION);
+
+        vm.stopPrank();
+    }
+
+    function test_AddBeneficiary_Succeeds_WhenStartTimeExactlyAtMaxFutureLimit() public {
+        vm.startPrank(owner);
+
+        vm.warp(1_000_000_000);
+
+        // block.timestamp + 365 days;
+        uint256 startTime = 1_031_536_000;
+
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, startTime, CLIFF_DURATION, VESTING_DURATION);
+
+        vm.stopPrank();
+
+        TokenVesting.VestingSchedule memory schedule = tokenVesting.getVestingSchedule(beneficiary1);
+
+        assertEq(
+            schedule.startTime,
+            1_031_536_000,
+            "stored startTime should equal the max allowed future start (now + 365 days)"
+        );
+    }
+
+    function test_AddBeneficiary_Reverts_WhenStartTimeTooFarInPast() public {
+        vm.startPrank(owner);
+
+        vm.warp(1_000_000_000);
+
+        // block.timestamp - (365 days + 1 seconds);
+        uint256 startTime = 968_463_999;
+
+        vm.expectRevert(TokenVesting.TokenVesting__StartTimeTooFarInPast.selector);
+
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, startTime, CLIFF_DURATION, VESTING_DURATION);
+
+        vm.stopPrank();
+    }
+
+    function test_AddBeneficiary_Succeeds_WhenStartTimeExactlyAtMaxBackdateLimit() public {
+        vm.startPrank(owner);
+
+        vm.warp(1_000_000_000);
+
+        // block.timestamp - 365 days;
+        uint256 startTime = 968_464_000;
+
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, startTime, CLIFF_DURATION, VESTING_DURATION);
+
+        vm.stopPrank();
+
+        TokenVesting.VestingSchedule memory schedule = tokenVesting.getVestingSchedule(beneficiary1);
+
+        assertEq(
+            schedule.startTime, 968_464_000, "stored startTime should equal the max allowed past start (now - 365 days)"
+        );
+    }
+
+    function test_AddBeneficiary_Reverts_WhenVestingDurationTooLong() public {
+        vm.prank(owner);
+
+        vm.expectRevert(TokenVesting.TokenVesting__VestingDurationTooLong.selector);
+
+        // 10 years + 1 second: 3,650 days * 86,400 + 1 = 315,360,001
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, 315_360_001);
+    }
+
+    function test_AddBeneficiary_Succeeds_WhenVestingDurationExactlyAtMax() public {
+        vm.prank(owner);
+
+        // 10 years: 3,650 days * 86,400 = 315,360,000
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, 315_360_000);
+
+        TokenVesting.VestingSchedule memory schedule = tokenVesting.getVestingSchedule(beneficiary1);
+
+        assertEq(
+            schedule.vestingDuration, 315_360_000, "stored vestingDuration should equal the maximum allowed (3650 days)"
+        );
+    }
+
     ////////////////////////
     /// getVestedAmount ///
     //////////////////////
@@ -671,6 +763,29 @@ contract TokenVestingTest is Test {
             beneficiaryBalanceAfterTransfer,
             beneficiaryBalanceBeforeTransfer + expectedClaimAmount,
             "beneficiary balance should increase by 541_095890410958904109"
+        );
+    }
+
+    function test_ClaimVestedTokens_PaysImmediately_WhenStartIsBackdatedPastCliff() public {
+        vm.warp(1_000_000_000);
+
+        uint256 beneficiaryBalanceBeforeTransfer = vestingToken.balanceOf(beneficiary1);
+
+        vm.prank(owner);
+        // startTime: backdated by 73 days.  73 × 86,400 = 6,307,200 seconds. 1,000,000,000 − 6,307,200 = 993,692,800
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, 993_692_800, CLIFF_DURATION, VESTING_DURATION);
+
+        vm.prank(beneficiary1);
+        uint256 claimedAmount = tokenVesting.claimVestedTokens(beneficiary1);
+
+        uint256 beneficiaryBalanceAfterTransfer = vestingToken.balanceOf(beneficiary1);
+
+        assertEq(claimedAmount, 200e18, "backdated vestedAmount to claim after 73 days should equal 200e18");
+
+        assertEq(
+            beneficiaryBalanceAfterTransfer,
+            beneficiaryBalanceBeforeTransfer + 200e18,
+            "beneficiary balance should increase by 200e18"
         );
     }
 
