@@ -766,6 +766,29 @@ contract TokenVestingTest is Test {
         );
     }
 
+    function test_ClaimVestedTokens_PaysImmediately_WhenStartIsBackdatedPastCliff() public {
+        vm.warp(1_000_000_000);
+
+        uint256 beneficiaryBalanceBeforeTransfer = vestingToken.balanceOf(beneficiary1);
+
+        vm.prank(owner);
+        // startTime: backdated by 73 days.  73 × 86,400 = 6,307,200 seconds. 1,000,000,000 − 6,307,200 = 993,692,800
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, 993_692_800, CLIFF_DURATION, VESTING_DURATION);
+
+        vm.prank(beneficiary1);
+        uint256 claimedAmount = tokenVesting.claimVestedTokens(beneficiary1);
+
+        uint256 beneficiaryBalanceAfterTransfer = vestingToken.balanceOf(beneficiary1);
+
+        assertEq(claimedAmount, 200e18, "backdated vestedAmount to claim after 73 days should equal 200e18");
+
+        assertEq(
+            beneficiaryBalanceAfterTransfer,
+            beneficiaryBalanceBeforeTransfer + 200e18,
+            "beneficiary balance should increase by 200e18"
+        );
+    }
+
     //////////////////////////////
     /// reclaimUnvestedTokens ///
     ////////////////////////////
