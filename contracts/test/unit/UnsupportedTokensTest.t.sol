@@ -4,10 +4,14 @@ pragma solidity ^0.8.26;
 import {Test} from "forge-std/Test.sol";
 import {FeeOnTransferToken} from "../mocks/FeeOnTransferToken.sol";
 import {TokenVesting} from "../../src/TokenVesting.sol";
+import {RebasingToken} from "../mocks/RebasingToken.sol";
+import {IERC20Errors} from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
 
 contract UnsupportedTokensTest is Test {
     FeeOnTransferToken public feeOnTransferToken;
-    TokenVesting public tokenVesting;
+    TokenVesting public feeTokenVesting;
+    RebasingToken public rebasingToken;
+    TokenVesting public rebasingTokenVesting;
 
     address public owner = makeAddr("owner");
     address public feeRecipient = makeAddr("feeRecipient");
@@ -21,8 +25,9 @@ contract UnsupportedTokensTest is Test {
     function setUp() public {
         vm.startPrank(owner);
         feeOnTransferToken = new FeeOnTransferToken(feeRecipient);
-
-        tokenVesting = new TokenVesting(address(feeOnTransferToken));
+        feeTokenVesting = new TokenVesting(address(feeOnTransferToken));
+        rebasingToken = new RebasingToken();
+        rebasingTokenVesting = new TokenVesting(address(rebasingToken));
 
         vm.stopPrank();
     }
@@ -30,15 +35,17 @@ contract UnsupportedTokensTest is Test {
     function test_AddBeneficiary_Reverts_WhenFeeTokenLeavesContractUnderfunded() public {
         vm.startPrank(owner);
 
-        bool success = feeOnTransferToken.transfer(address(tokenVesting), ALLOCATION);
+        bool success = feeOnTransferToken.transfer(address(feeTokenVesting), ALLOCATION);
         assertTrue(success, "token transfer should succeed");
 
         assertEq(
-            feeOnTransferToken.balanceOf(address(tokenVesting)), 990e18, "tokenVesting balance should equal 990e18"
+            feeOnTransferToken.balanceOf(address(feeTokenVesting)),
+            990e18,
+            "feeTokenVesting balance should equal 990e18"
         );
 
         vm.expectRevert(TokenVesting.TokenVesting__InsufficientFunding.selector);
-        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
+        feeTokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
 
         vm.stopPrank();
     }
@@ -46,24 +53,48 @@ contract UnsupportedTokensTest is Test {
     function test_ClaimVestedTokens_BeneficiaryReceivesLessThanClaimed_WhenTokenChargesFee() public {
         vm.startPrank(owner);
 
-        bool success = feeOnTransferToken.transfer(address(tokenVesting), 1100e18);
+        bool success = feeOnTransferToken.transfer(address(feeTokenVesting), 1100e18);
         assertTrue(success, "token transfer should succeed");
 
-        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
+        feeTokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
 
         vm.stopPrank();
 
         vm.warp(7_307_200);
 
         vm.prank(beneficiary1);
-        tokenVesting.claimVestedTokens(beneficiary1);
+        feeTokenVesting.claimVestedTokens(beneficiary1);
 
         assertEq(feeOnTransferToken.balanceOf(beneficiary1), 198e18, "beneficiary's token balance should equal 198e18");
 
         assertEq(
-            tokenVesting.getVestingSchedule(beneficiary1).amountClaimed,
+            feeTokenVesting.getVestingSchedule(beneficiary1).amountClaimed,
             200e18,
             "beneficiary's amount claimed should equal 200e18"
         );
+    }
+
+    function test_ClaimVestedTokens_Reverts_WhenNegativeRebaseLeavesContractUnderfunded() public {
+        vm.startPrank(owner);
+
+        bool success = rebasingToken.transfer(address(rebasingTokenVesting), ALLOCATION);
+        assertTrue(success, "token transfer should succeed");
+
+        rebasingTokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
+
+        rebasingToken.simulateNegativeRebase(address(rebasingTokenVesting), 100e18);
+
+        vm.stopPrank();
+
+        vm.warp(32_536_000);
+
+        vm.prank(beneficiary1);
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IERC20Errors.ERC20InsufficientBalance.selector, address(rebasingTokenVesting), 900e18, 1000e18
+            )
+        );
+        rebasingTokenVesting.claimVestedTokens(beneficiary1);
     }
 }
