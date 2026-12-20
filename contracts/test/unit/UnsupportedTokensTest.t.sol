@@ -42,4 +42,28 @@ contract UnsupportedTokensTest is Test {
 
         vm.stopPrank();
     }
+
+    function test_ClaimVestedTokens_BeneficiaryReceivesLessThanClaimed_WhenTokenChargesFee() public {
+        vm.startPrank(owner);
+
+        bool success = feeOnTransferToken.transfer(address(tokenVesting), 1100e18);
+        assertTrue(success, "token transfer should succeed");
+
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
+
+        vm.stopPrank();
+
+        vm.warp(7_307_200);
+
+        vm.prank(beneficiary1);
+        tokenVesting.claimVestedTokens(beneficiary1);
+
+        assertEq(feeOnTransferToken.balanceOf(beneficiary1), 198e18, "beneficiary's token balance should equal 198e18");
+
+        assertEq(
+            tokenVesting.getVestingSchedule(beneficiary1).amountClaimed,
+            200e18,
+            "beneficiary's amount claimed should equal 200e18"
+        );
+    }
 }
