@@ -2,6 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {Test} from "forge-std/Test.sol";
+import {console} from "forge-std/console.sol";
 import {FeeOnTransferToken} from "../mocks/FeeOnTransferToken.sol";
 import {TokenVesting} from "../../src/TokenVesting.sol";
 import {RebasingToken} from "../mocks/RebasingToken.sol";
@@ -96,5 +97,40 @@ contract UnsupportedTokensTest is Test {
             )
         );
         rebasingTokenVesting.claimVestedTokens(beneficiary1);
+    }
+
+    function test_WithdrawExcessTokens_SendsRebaseYieldToOwner_WhenPositiveRebase() public {
+        vm.startPrank(owner);
+
+        bool success = rebasingToken.transfer(address(rebasingTokenVesting), ALLOCATION);
+        assertTrue(success, "token transfer should succeed");
+
+        rebasingTokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
+
+        rebasingToken.simulatePositiveRebase(address(rebasingTokenVesting), 100e18);
+
+        vm.stopPrank();
+
+        vm.warp(32_536_000);
+
+        vm.prank(beneficiary1);
+        rebasingTokenVesting.claimVestedTokens(beneficiary1);
+
+        vm.prank(owner);
+        rebasingTokenVesting.withdrawExcessTokens();
+
+        uint256 ownerBalanceAfterExcessWithdrawal = rebasingToken.balanceOf(owner);
+
+        assertEq(
+            ownerBalanceAfterExcessWithdrawal,
+            999_000e18 + 100e18, // ownerBalanceAfterTransfer + withdrawn excess tokens
+            "owner balance should increase by 100e18 and total 999_100e18"
+        );
+
+        assertEq(
+            rebasingToken.balanceOf(beneficiary1),
+            1000e18,
+            "beneficiary's token balance should equal 1000e18. Rebase yield of 100e18 is not passed to them but instead to owner"
+        );
     }
 }
