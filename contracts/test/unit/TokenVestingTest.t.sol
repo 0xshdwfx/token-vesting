@@ -32,7 +32,7 @@ contract TokenVestingTest is Test {
     );
     event BeneficiaryVestingScheduleRevoked(address indexed beneficiary, uint256 amountVestedAtRevocation);
     event TokensClaimed(address indexed beneficiary, uint256 tokenAmountClaimed);
-    event UnvestedTokensReclaimed(address beneficiary, uint256 amountReclaimed);
+    event UnvestedTokensReclaimed(address indexed beneficiary, uint256 amountReclaimed);
     event ExcessTokensWithdrawn(uint256 excessWithdrawn);
 
     // errors
