@@ -14,6 +14,16 @@ import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
  *          over token release. Supports admin revocation with clawback of unvested
  *          allocations. Uses SafeERC20 for safe token transfers and custom errors
  *          for gas-efficient validation.
+ *
+ *          Unsupported tokens: only standard ERC20 tokens are supported, where a
+ *          transfer moves the exact amount and balances change only through transfers.
+ *          - Fee-on-transfer: beneficiaries receive less than the amount recorded as
+ *            claimed (with a 1% fee, a 200 token claim delivers 198). Funding shortfalls
+ *            are caught, because addBeneficiary checks the contract's real balance.
+ *          - Negative rebase: the contract holds less than it owes, so the final claims
+ *            revert until the owner tops up the balance.
+ *          - Positive rebase: the extra tokens count as excess, and the owner can take
+ *            them with withdrawExcessTokens. Beneficiaries never receive them.
  * @notice  Beneficiaries can claim vested tokens at any time after cliff expiration.
  *          Contract owner can add beneficiaries with custom vesting schedules and
  *          revoke schedules to recover unvested tokens. All vesting calculations are
@@ -99,7 +109,8 @@ contract TokenVesting is Ownable, Pausable {
      *          provided token address is not the zero address to prevent contract bricking.
      *          VESTING_TOKEN is immutable and cannot be changed after deployment, ensuring
      *          security and gas efficiency.
-     * @param   _vestingToken Address of the ERC20 token to be vested.
+     * @param   _vestingToken Address of the ERC20 token to be vested. Must be a standard
+     *          ERC20: fee-on-transfer and rebasing tokens are unsupported (see contract notes).
      * @custom:error TokenVesting__InvalidToken if _vestingToken is the zero address.
      */
     constructor(address _vestingToken) Ownable(msg.sender) {
