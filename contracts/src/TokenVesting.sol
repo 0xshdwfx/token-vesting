@@ -133,6 +133,11 @@ contract TokenVesting is Ownable2Step, Pausable {
      *          startTime may be up to MAX_BACKDATE (365 days) in the past, so schedules
      *          can reflect agreements signed before deployment. A backdated schedule
      *          that has already passed its cliff is claimable immediately.
+     *
+     *          Each address can only ever have one schedule, even after that schedule
+     *          has been revoked and settled. This prevents a new schedule from
+     *          overwriting vested tokens the beneficiary has not claimed yet. To add a
+     *          returning beneficiary, use a new address.
      * @param   beneficiary Address of the beneficiary who will receive vested tokens.
      * @param   totalAllocation Total tokens allocated to this beneficiary over the full
      *          vesting period.
