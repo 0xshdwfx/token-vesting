@@ -286,6 +286,32 @@ contract TokenVestingTest is Test {
         );
     }
 
+    function test_AddBeneficiary_Reverts_WhenBeneficiaryWasRevoked() public {
+        vm.startPrank(owner);
+
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
+
+        // START_TIME + 73 days = 1,000,000 + 6,307,200
+        vm.warp(7_307_200);
+
+        tokenVesting.revokeSchedule(beneficiary1);
+        tokenVesting.claimVestedTokens(beneficiary1);
+        tokenVesting.reclaimUnvestedTokens(beneficiary1);
+
+        assertEq(
+            tokenVesting.totalOutstandingAllocation(),
+            0,
+            "nothing should be outstanding once the revoked schedule is settled"
+        );
+
+        vm.expectRevert(
+            abi.encodeWithSelector(TokenVesting.TokenVesting__BeneficiaryAlreadyExists.selector, beneficiary1)
+        );
+        tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
+
+        vm.stopPrank();
+    }
+
     ////////////////////////
     /// getVestedAmount ///
     //////////////////////
