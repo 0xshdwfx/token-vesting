@@ -16,6 +16,7 @@ contract TokenVestingTest is Test {
     address public beneficiary2 = makeAddr("beneficiary2");
     address public beneficiary3 = makeAddr("beneficiary3");
     address public nonOwner = makeAddr("nonOwner");
+    address public pendingOwner = makeAddr("pendingOwner");
 
     uint256 public constant ALLOCATION = 1000e18;
     uint256 public constant START_TIME = 1_000_000;
@@ -1344,6 +1345,31 @@ contract TokenVestingTest is Test {
             200e18,
             "beneficiary's remaining allocation should equal 200e18 after partial claim"
         );
+    }
+
+    /////////////////////////
+    /// transferOwnership ///
+    ////////////////////////
+
+    function test_TransferOwnership_KeepsCurrentOwner_WhenNewOwnerHasNotAccepted() public {
+        vm.prank(owner);
+        tokenVesting.transferOwnership(pendingOwner);
+
+        assertEq(tokenVesting.owner(), owner, "owner should not change until the new owner accepts");
+
+        assertEq(tokenVesting.pendingOwner(), pendingOwner, "new owner should be recorded as pending");
+    }
+
+    function test_AcceptOwnership_TransfersOwnership_WhenCalledByPendingOwner() public {
+        vm.prank(owner);
+        tokenVesting.transferOwnership(pendingOwner);
+
+        vm.prank(pendingOwner);
+        tokenVesting.acceptOwnership();
+
+        assertEq(tokenVesting.owner(), pendingOwner, "pending owner should become owner after accepting");
+
+        assertEq(tokenVesting.pendingOwner(), address(0), "pending owner should be cleared after accepting");
     }
 
     //////////////////////

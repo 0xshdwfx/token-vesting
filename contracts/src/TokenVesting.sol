@@ -4,6 +4,7 @@ pragma solidity ^0.8.26;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 
 /**
@@ -29,7 +30,7 @@ import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
  *          revoke schedules to recover unvested tokens. All vesting calculations are
  *          linear after the cliff period.
  */
-contract TokenVesting is Ownable, Pausable {
+contract TokenVesting is Ownable2Step, Pausable {
     using SafeERC20 for IERC20;
 
     ///////////////
