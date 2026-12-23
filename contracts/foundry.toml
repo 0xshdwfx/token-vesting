@@ -6,8 +6,8 @@ libs = ["lib"]
 remappings = [
     "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/"
 ]
+solc_version = "0.8.30"
 
 [invariant]
 runs = 20
 depth = 50
-
