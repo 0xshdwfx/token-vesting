@@ -4,6 +4,7 @@ pragma solidity ^0.8.26;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 
 /**
@@ -29,7 +30,7 @@ import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
  *          revoke schedules to recover unvested tokens. All vesting calculations are
  *          linear after the cliff period.
  */
-contract TokenVesting is Ownable, Pausable {
+contract TokenVesting is Ownable2Step, Pausable {
     using SafeERC20 for IERC20;
 
     ///////////////
@@ -72,7 +73,7 @@ contract TokenVesting is Ownable, Pausable {
     );
     event BeneficiaryVestingScheduleRevoked(address indexed beneficiary, uint256 amountVestedAtRevocation);
     event TokensClaimed(address indexed beneficiary, uint256 tokenAmountClaimed);
-    event UnvestedTokensReclaimed(address beneficiary, uint256 amountReclaimed);
+    event UnvestedTokensReclaimed(address indexed beneficiary, uint256 amountReclaimed);
     event ExcessTokensWithdrawn(uint256 excessWithdrawn);
 
     /////////////////
@@ -132,6 +133,11 @@ contract TokenVesting is Ownable, Pausable {
      *          startTime may be up to MAX_BACKDATE (365 days) in the past, so schedules
      *          can reflect agreements signed before deployment. A backdated schedule
      *          that has already passed its cliff is claimable immediately.
+     *
+     *          Each address can only ever have one schedule, even after that schedule
+     *          has been revoked and settled. This prevents a new schedule from
+     *          overwriting vested tokens the beneficiary has not claimed yet. To add a
+     *          returning beneficiary, use a new address.
      * @param   beneficiary Address of the beneficiary who will receive vested tokens.
      * @param   totalAllocation Total tokens allocated to this beneficiary over the full
      *          vesting period.
