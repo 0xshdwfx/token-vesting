@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+env:
+  FOUNDRY_PROFILE: ci
+
 jobs:
   test:
     runs-on: ubuntu-latest
