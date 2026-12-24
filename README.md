@@ -1,5 +1,7 @@
 # Token Vesting Platform
 
+[![CI](https://github.com/0xshdwfx/token-vesting/actions/workflows/ci.yml/badge.svg)](https://github.com/0xshdwfx/token-vesting/actions/workflows/ci.yml)
+
 A professional full-stack token vesting platform built with Solidity, Foundry, Next.js, and modern Ethereum tooling.
 
 **Live Site:** [Token Vesting](https://token-vesting.0xs.to/)
@@ -196,9 +198,9 @@ The contracts are deployed on **Sepolia testnet** and can be inspected on Ethers
 
 ### Interactive Demo Contracts
 
-| Contract | Address | Verified Source |
-| --- | --- | --- |
-| **DemoTokenVesting** | `0x20feedd2b971e4766b475649471dc30a5a3820a0` | [View Code](https://sepolia.etherscan.io/address/0x20feedd2b971e4766b475649471dc30a5a3820a0#code) |
+| Contract                    | Address                                      | Verified Source                                                                                   |
+| --------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **DemoTokenVesting**        | `0x20feedd2b971e4766b475649471dc30a5a3820a0` | [View Code](https://sepolia.etherscan.io/address/0x20feedd2b971e4766b475649471dc30a5a3820a0#code) |
 | **Demo VestingToken (VST)** | `0x94ffa9798b90a12144299fe20d353ec17000ca01` | [View Code](https://sepolia.etherscan.io/address/0x94ffa9798b90a12144299fe20d353ec17000ca01#code) |
 
 The production and demo deployments are separate. The demo contract is intentionally ownerless and exposes only fixed self-service schedule creation and claiming. `VestingToken` is a test ERC20 token. Its constructor mints the initial supply to the deployer, who can then transfer tokens to a vesting contract for testing.

@@ -11,3 +11,11 @@ solc_version = "0.8.30"
 [invariant]
 runs = 20
 depth = 50
+
+# tougher settings for CI, used with FOUNDRY_PROFILE=ci
+[profile.ci.fuzz]
+runs = 10000
+
+[profile.ci.invariant]
+runs = 256
+depth = 500
