@@ -110,6 +110,8 @@ contract DemoTokenVesting {
         uint256 totalVested = _getVestedAmount(schedule);
         amountClaimed = totalVested - schedule.amountClaimed;
 
+        // safe: only stops empty claims, and outsiders cannot change this amount
+        // slither-disable-next-line incorrect-equality
         if (amountClaimed == 0) {
             revert DemoTokenVesting__NoTokensToClaim();
         }

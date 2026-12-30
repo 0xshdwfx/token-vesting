@@ -329,6 +329,8 @@ contract TokenVesting is Ownable2Step, Pausable {
 
         uint256 vestedTokensClaimed = totalVested - userVestingSchedule.amountClaimed;
 
+        // safe: only stops empty claims, and outsiders cannot change this amount
+        // slither-disable-next-line incorrect-equality
         if (vestedTokensClaimed == 0) revert TokenVesting__ZeroTokensToClaim();
 
         userVestingSchedule.amountClaimed += vestedTokensClaimed;
@@ -396,6 +398,8 @@ contract TokenVesting is Ownable2Step, Pausable {
 
         uint256 excess = contractBalance - totalOutstandingAllocation;
 
+        // safe: tokens sent in by an outsider only increase what the owner can withdraw
+        // slither-disable-next-line incorrect-equality
         if (excess == 0) revert TokenVesting__NoExcessTokensToWithdraw();
 
         VESTING_TOKEN.safeTransfer(owner(), excess);
