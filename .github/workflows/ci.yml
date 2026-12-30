@@ -50,3 +50,24 @@ jobs:
           slither-version: 0.11.6
           slither-args: '--filter-paths "lib|test|script"'
           fail-on: medium
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend # where package.json lives
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.0
+
+      - name: Install dependencies
+        run: npm ci # exact versions from package-lock.json
+
+      - name: Build
+        run: npm run build
