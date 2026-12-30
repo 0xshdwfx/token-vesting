@@ -251,7 +251,7 @@ contract TokenVesting is Ownable2Step, Pausable {
         if (userVestingSchedule.totalAllocation == 0) return 0;
 
         // check if schedule has been revoked
-        if (userVestingSchedule.revoked == true) return userVestingSchedule.amountVestedAtRevocation;
+        if (userVestingSchedule.revoked) return userVestingSchedule.amountVestedAtRevocation;
 
         // return 0 if cliff has not expired yet
         uint256 cliffEnd = userVestingSchedule.startTime + userVestingSchedule.cliffDuration;
@@ -283,7 +283,7 @@ contract TokenVesting is Ownable2Step, Pausable {
     function revokeSchedule(address beneficiary) external whenNotPaused onlyOwner {
         VestingSchedule storage userVestingSchedule = vestingSchedules[beneficiary];
 
-        if (userVestingSchedule.revoked == true) revert TokenVesting__ScheduleAlreadyRevoked();
+        if (userVestingSchedule.revoked) revert TokenVesting__ScheduleAlreadyRevoked();
         if (userVestingSchedule.totalAllocation == 0) {
             revert TokenVesting__BeneficiaryDoesNotExist(beneficiary);
         }
@@ -329,6 +329,8 @@ contract TokenVesting is Ownable2Step, Pausable {
 
         uint256 vestedTokensClaimed = totalVested - userVestingSchedule.amountClaimed;
 
+        // safe: only stops empty claims, and outsiders cannot change this amount
+        // slither-disable-next-line incorrect-equality
         if (vestedTokensClaimed == 0) revert TokenVesting__ZeroTokensToClaim();
 
         userVestingSchedule.amountClaimed += vestedTokensClaimed;
@@ -359,7 +361,7 @@ contract TokenVesting is Ownable2Step, Pausable {
             revert TokenVesting__BeneficiaryDoesNotExist(beneficiary);
         }
 
-        if (userVestingSchedule.revoked == false) revert TokenVesting__ScheduleNotRevoked();
+        if (!userVestingSchedule.revoked) revert TokenVesting__ScheduleNotRevoked();
 
         uint256 amountToReclaim = userVestingSchedule.totalAllocation - userVestingSchedule.amountVestedAtRevocation;
 
@@ -396,6 +398,8 @@ contract TokenVesting is Ownable2Step, Pausable {
 
         uint256 excess = contractBalance - totalOutstandingAllocation;
 
+        // safe: tokens sent in by an outsider only increase what the owner can withdraw
+        // slither-disable-next-line incorrect-equality
         if (excess == 0) revert TokenVesting__NoExcessTokensToWithdraw();
 
         VESTING_TOKEN.safeTransfer(owner(), excess);

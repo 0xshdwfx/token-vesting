@@ -33,3 +33,20 @@ jobs:
 
       - name: Run tests
         run: forge test -vvv
+
+  slither:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Run Slither
+        uses: crytic/slither-action@v0.4.2
+        with:
+          target: contracts # path from the repo root
+          slither-version: 0.11.6
+          slither-args: '--filter-paths "lib|test|script"'
+          fail-on: medium
