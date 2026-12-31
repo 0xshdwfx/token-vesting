@@ -23,6 +23,13 @@ contract TokenVestingTest is Test {
     uint256 public constant CLIFF_DURATION = 30 days;
     uint256 public constant VESTING_DURATION = 365 days;
 
+    // day 197.5 is halfway between the cliff (day 30) and the end (day 365)
+    // START_TIME + 197.5 days = 1,000,000 + 17,064,000
+    uint256 public constant MID_VESTING_TIME = 18_064_000;
+
+    // 197.5 / 365 * 1000 tokens, rounded down
+    uint256 public constant VESTED_AT_MID_VESTING = 541_095_890_410_958_904_109;
+
     // events
     event BeneficiaryAdded(
         address indexed beneficiary,
@@ -370,14 +377,10 @@ contract TokenVestingTest is Test {
 
         tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
 
-        // calculate a time between after cliff and before vesting end
-        uint256 midVestingTime = START_TIME + CLIFF_DURATION + ((VESTING_DURATION - CLIFF_DURATION) / 2);
-        vm.warp(midVestingTime);
-
-        uint256 fractionOfVested = (ALLOCATION * (midVestingTime - START_TIME)) / VESTING_DURATION;
+        vm.warp(MID_VESTING_TIME);
 
         uint256 vestedAmount = tokenVesting.getVestedAmount(beneficiary1);
-        assertEq(vestedAmount, fractionOfVested, "getVestedAmount should return the amount vested at this time");
+        assertEq(vestedAmount, VESTED_AT_MID_VESTING, "getVestedAmount should return the amount vested at this time");
     }
 
     ///////////////////////
