@@ -532,8 +532,7 @@ contract TokenVestingTest is Test {
         vm.startPrank(owner);
         tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
 
-        uint256 midVestingTime = START_TIME + CLIFF_DURATION + ((VESTING_DURATION - CLIFF_DURATION) / 2);
-        vm.warp(midVestingTime);
+        vm.warp(MID_VESTING_TIME);
 
         tokenVesting.revokeSchedule(beneficiary1);
 
@@ -545,18 +544,16 @@ contract TokenVestingTest is Test {
         uint256 vestingTokenBalanceAfterTransfer = vestingToken.balanceOf(address(tokenVesting));
         uint256 revokedBeneficiaryBalanceAfterTransfer = vestingToken.balanceOf(address(beneficiary1));
 
-        uint256 amountClaimed = (ALLOCATION * (midVestingTime - START_TIME)) / VESTING_DURATION;
-
         vm.stopPrank();
 
         assertEq(
             vestingTokenBalanceAfterTransfer,
-            vestingTokenBalanceBeforeTransfer - amountClaimed,
+            vestingTokenBalanceBeforeTransfer - VESTED_AT_MID_VESTING,
             "contract vestingToken balance should decrease by amount claimed"
         );
         assertEq(
             revokedBeneficiaryBalanceAfterTransfer,
-            revokedBeneficiaryBalanceBeforeTransfer + amountClaimed,
+            revokedBeneficiaryBalanceBeforeTransfer + VESTED_AT_MID_VESTING,
             "revoked beneficiary balance should increase by amount claimed"
         );
     }
@@ -565,14 +562,11 @@ contract TokenVestingTest is Test {
         vm.prank(owner);
         tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
 
-        uint256 midVestingTime = START_TIME + CLIFF_DURATION + ((VESTING_DURATION - CLIFF_DURATION) / 2);
-        vm.warp(midVestingTime);
-
-        uint256 fractionOfVested = (ALLOCATION * (midVestingTime - START_TIME)) / VESTING_DURATION;
+        vm.warp(MID_VESTING_TIME);
 
         uint256 vestedAmountClaimed = tokenVesting.claimVestedTokens(beneficiary1);
 
-        assertEq(fractionOfVested, vestedAmountClaimed, "claimVestedTokens should return correct vested fraction");
+        assertEq(VESTED_AT_MID_VESTING, vestedAmountClaimed, "claimVestedTokens should return correct vested fraction");
     }
 
     function test_ClaimVestedTokens_Reverts_WhenVestedTokensClaimedEqualsZero() public {
@@ -595,20 +589,17 @@ contract TokenVestingTest is Test {
 
         uint256 totalOutstandingAllocationBeforeClaiming = tokenVesting.totalOutstandingAllocation();
 
-        uint256 midVestingTime = START_TIME + CLIFF_DURATION + ((VESTING_DURATION - CLIFF_DURATION) / 2);
-        vm.warp(midVestingTime);
+        vm.warp(MID_VESTING_TIME);
 
         tokenVesting.claimVestedTokens(beneficiary1);
 
         uint256 totalOutstandingAllocationAfterClaiming = tokenVesting.totalOutstandingAllocation();
 
-        uint256 amountClaimed = (ALLOCATION * (midVestingTime - START_TIME)) / VESTING_DURATION;
-
         vm.stopPrank();
 
         assertEq(
             totalOutstandingAllocationAfterClaiming,
-            totalOutstandingAllocationBeforeClaiming - amountClaimed,
+            totalOutstandingAllocationBeforeClaiming - VESTED_AT_MID_VESTING,
             "total outstanding allocation should decrease by amount claimed"
         );
     }
@@ -617,8 +608,7 @@ contract TokenVestingTest is Test {
         vm.startPrank(owner);
         tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
 
-        uint256 midVestingTime = START_TIME + CLIFF_DURATION + ((VESTING_DURATION - CLIFF_DURATION) / 2);
-        vm.warp(midVestingTime);
+        vm.warp(MID_VESTING_TIME);
 
         uint256 vestingTokenBalanceBeforeTransfer = vestingToken.balanceOf(address(tokenVesting));
         uint256 beneficiaryBalanceBeforeTransfer = vestingToken.balanceOf(address(beneficiary1));
@@ -628,18 +618,16 @@ contract TokenVestingTest is Test {
         uint256 vestingTokenBalanceAfterTransfer = vestingToken.balanceOf(address(tokenVesting));
         uint256 beneficiaryBalanceAfterTransfer = vestingToken.balanceOf(address(beneficiary1));
 
-        uint256 amountClaimed = (ALLOCATION * (midVestingTime - START_TIME)) / VESTING_DURATION;
-
         vm.stopPrank();
 
         assertEq(
             vestingTokenBalanceAfterTransfer,
-            vestingTokenBalanceBeforeTransfer - amountClaimed,
+            vestingTokenBalanceBeforeTransfer - VESTED_AT_MID_VESTING,
             "contract vestingToken balance should decrease by amount claimed"
         );
         assertEq(
             beneficiaryBalanceAfterTransfer,
-            beneficiaryBalanceBeforeTransfer + amountClaimed,
+            beneficiaryBalanceBeforeTransfer + VESTED_AT_MID_VESTING,
             "beneficiary balance should increase by amount claimed"
         );
     }
@@ -648,8 +636,7 @@ contract TokenVestingTest is Test {
         vm.startPrank(owner);
         tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
 
-        uint256 midVestingTime = START_TIME + CLIFF_DURATION + ((VESTING_DURATION - CLIFF_DURATION) / 2);
-        vm.warp(midVestingTime);
+        vm.warp(MID_VESTING_TIME);
 
         uint256 totalAmountClaimedBeforeBeneficiaryClaimed = tokenVesting.getVestingSchedule(beneficiary1).amountClaimed;
 
@@ -657,13 +644,11 @@ contract TokenVestingTest is Test {
 
         uint256 totalAmountClaimedAfterBeneficiaryClaimed = tokenVesting.getVestingSchedule(beneficiary1).amountClaimed;
 
-        uint256 expectedClaimed = (ALLOCATION * (midVestingTime - START_TIME)) / VESTING_DURATION;
-
         vm.stopPrank();
 
         assertEq(
             totalAmountClaimedAfterBeneficiaryClaimed,
-            totalAmountClaimedBeforeBeneficiaryClaimed + expectedClaimed,
+            totalAmountClaimedBeforeBeneficiaryClaimed + VESTED_AT_MID_VESTING,
             "amountClaimed should increase by claimed amount"
         );
     }
@@ -672,8 +657,7 @@ contract TokenVestingTest is Test {
         vm.startPrank(owner);
         tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
 
-        uint256 midVestingTime = START_TIME + CLIFF_DURATION + ((VESTING_DURATION - CLIFF_DURATION) / 2);
-        vm.warp(midVestingTime);
+        vm.warp(MID_VESTING_TIME);
 
         tokenVesting.revokeSchedule(beneficiary1);
 
@@ -683,13 +667,11 @@ contract TokenVestingTest is Test {
 
         uint256 totalOutstandingAfterClaiming = tokenVesting.totalOutstandingAllocation();
 
-        uint256 expectedClaimed = (ALLOCATION * (midVestingTime - START_TIME)) / VESTING_DURATION;
-
         vm.stopPrank();
 
         assertEq(
             totalOutstandingAfterClaiming,
-            totalOutstandingBeforeClaiming - expectedClaimed,
+            totalOutstandingBeforeClaiming - VESTED_AT_MID_VESTING,
             "total outstanding allocation should decrease by claim amount when revoked beneficiary claims"
         );
     }
@@ -698,13 +680,10 @@ contract TokenVestingTest is Test {
         vm.startPrank(owner);
         tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
 
-        uint256 midVestingTime = START_TIME + CLIFF_DURATION + ((VESTING_DURATION - CLIFF_DURATION) / 2);
-        vm.warp(midVestingTime);
-
-        uint256 amountClaimed = (ALLOCATION * (midVestingTime - START_TIME)) / VESTING_DURATION;
+        vm.warp(MID_VESTING_TIME);
 
         vm.expectEmit(true, false, false, true, address(tokenVesting));
-        emit TokensClaimed(beneficiary1, amountClaimed);
+        emit TokensClaimed(beneficiary1, VESTED_AT_MID_VESTING);
 
         tokenVesting.claimVestedTokens(beneficiary1);
 
@@ -1191,14 +1170,12 @@ contract TokenVestingTest is Test {
         vm.prank(owner);
         tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
 
-        uint256 midVestingTime = START_TIME + CLIFF_DURATION + ((VESTING_DURATION - CLIFF_DURATION) / 2);
-        vm.warp(midVestingTime);
+        vm.warp(MID_VESTING_TIME);
 
-        uint256 fractionOfVested = (ALLOCATION * (midVestingTime - START_TIME)) / VESTING_DURATION;
         uint256 claimableAmount = tokenVesting.getClaimableAmount(beneficiary1);
 
         assertEq(
-            fractionOfVested,
+            VESTED_AT_MID_VESTING,
             claimableAmount,
             "getClaimableAmount should return correct vested fraction amount at mid-vesting"
         );
@@ -1297,16 +1274,13 @@ contract TokenVestingTest is Test {
         vm.startPrank(owner);
         tokenVesting.addBeneficiary(beneficiary1, ALLOCATION, START_TIME, CLIFF_DURATION, VESTING_DURATION);
 
-        uint256 midVestingTime = START_TIME + CLIFF_DURATION + ((VESTING_DURATION - CLIFF_DURATION) / 2);
-        vm.warp(midVestingTime);
+        vm.warp(MID_VESTING_TIME);
 
         uint256 allocationBeforeClaim = tokenVesting.getRemainingAllocation(beneficiary1);
 
         tokenVesting.claimVestedTokens(beneficiary1);
 
-        uint256 totalAllocationAtMidVesting = (ALLOCATION * (midVestingTime - START_TIME)) / VESTING_DURATION;
-
-        uint256 remainingAllocationAfterPartialClaim = allocationBeforeClaim - totalAllocationAtMidVesting;
+        uint256 remainingAllocationAfterPartialClaim = allocationBeforeClaim - VESTED_AT_MID_VESTING;
 
         uint256 allocationAfterClaim = tokenVesting.getRemainingAllocation(beneficiary1);
 
